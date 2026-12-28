@@ -86,3 +86,23 @@ Order data is persisted using **Spring Data JPA** with **MySQL**.
 4. Run `Application.java`
 5. Open a browser and navigate to:
 
+
+## Verify the simulated trade receipt
+
+With a JDK installed, run from the repository root. No server, database or market feed is needed.
+
+```sh
+cd Share-Data
+javac -d out src/main/java/com/tanmay/spring/service/TradeQuote.java QuoteCheck.java
+java -cp out QuoteCheck
+```
+
+Expected for three shares at INR 100.50 each
+
+```text
+Gross 301.50 | fee 9.05 | debit 310.55 | proceeds 292.45
+```
+
+In the web app, select a stock under `/product`, enter a positive whole quantity and choose Buy or Sell. The receipt shows gross value, brokerage and either total debit or net proceeds. Both sides appear under `/orders`. The server uses the selected share price and creates a fresh order. Reselect the stock if a second tab has changed your selection.
+
+The simulator uses a single fee rate on the entire rounded gross. Starting at INR 0, 100, 500, 1500, 3000 and 10000 the rates are respectively 0%, 3%, 6%, 12%, 24% and 30%. This resolves gaps at the original boundaries and keeps the executable top rate despite a conflicting old comment. Gross and brokerage each round half up to paise. These are illustrative rules. The history records simulated orders only, with no cash balance, position enforcement or real payments.
