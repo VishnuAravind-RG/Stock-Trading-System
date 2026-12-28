@@ -63,14 +63,14 @@
 						</div>
 						<div class="form-group">
 							<h5><label class="badge badge-dark" for="quantity">Quantity : </label></h5> 
-							<input id="quantity" style="margin-left: 50px" class="form-control" name="quantity" required="required">
+							<input id="quantity" type="number" min="1" step="1" style="margin-left: 50px" class="form-control" name="quantity" required="required">
 						</div>
 						<div class="form-group">
-							<select id="category" class="btn btn-success btn-md"  name="category" style="padding: 5px; margin-top: 30px; font-size: 20px">
+							<select aria-label="Trade side" id="category" class="btn btn-success btn-md"  name="category" style="padding: 5px; margin-top: 30px; font-size: 20px">
 								<option>Buy</option>
 								<option>Sell</option>
 							</select>
-							<input class="btn btn-info btn-md" type="submit" name="submit" value="submit" size="25"  style="margin-left: 220px; margin-top: 30px; font-size: 20px">
+							<input class="btn btn-info btn-md" type="submit" name="submit" value="Record simulated trade" size="25"  style="max-width: 100%; margin-top: 30px; font-size: 20px">
 						</div>
 					</form>
 				</div>
