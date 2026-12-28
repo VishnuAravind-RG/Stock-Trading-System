@@ -1,6 +1,5 @@
 package com.tanmay.spring.controller;
 
-import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
@@ -10,35 +9,24 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.bind.annotation.SessionAttributes;
 
 import com.tanmay.spring.dao.OrderRepository;
 import com.tanmay.spring.model.Order;
 import com.tanmay.spring.model.Share;
 import com.tanmay.spring.service.CommisionService;
-import com.tanmay.spring.service.OrderService;
+import com.tanmay.spring.service.TradeQuote;
 
 @Controller
 @SessionAttributes("found")
 public class OrderController {
 	
-	@Autowired
-	private OrderService orderService;
+
 	@Autowired
 	private OrderRepository orderRepository;
 	@Autowired
 	private CommisionService commisionService;
 
-	Order order;
-//	DATA IN JSON FORMAT	
-//	@RequestMapping(value="/orders",method=RequestMethod.GET)
-//	@ResponseBody
-//	public List<Order> orderDisplay(ModelMap model) {
-//		model.put("orders",orderRepository.findAll());
-//		return orderRepository.findAll();
-//	}
-	
 	@RequestMapping(value="/orders",method=RequestMethod.GET)
 	public String orderDisplay(ModelMap model) {
 		model.put("showorder",orderRepository.findAll());		
@@ -47,28 +35,45 @@ public class OrderController {
 	
 
 	@RequestMapping(value="/calculateCost",method = RequestMethod.POST)
-	public String calculateShareCost(@ModelAttribute("order") Order order,ModelMap model, BindingResult result) {
-		Share share = (Share) model.getAttribute("found");
-		model.put("found",share);
-//		System.out.println(order.getQuantity());
-		order.setOrdername(share.getName());
-		order.setOrderprice(share.getPrice());
-//		order.setCategory(category);
-//		order.setQuantity(quantity);
-		if(order.getCategory().equalsIgnoreCase("buy"))
-			orderRepository.save(order);
-		
-		
-		double cost = orderService.calculateCost(share,order,order.getCategory());
-		model.addAttribute("cost", "Your "+order.getCategory()+ " share equivalent cost is : "+String.format("%.2f",cost)+"/-");
-		model.addAttribute("price",cost);
-		return "result";
-	}
-	
-	@RequestMapping(value="/commision", method=RequestMethod.GET)
-	public String calculateCommision(@RequestParam double price,ModelMap model) {
-		double commision = commisionService.calculateCommision(price);
-		model.addAttribute("commision","Brokers Commision is: "+String.format("%.2f",commision));
-		return "result";
-	}
+    public String calculateShareCost(@ModelAttribute("order") Order input, BindingResult result,
+                                     ModelMap model, @RequestParam("id") int shareId) {
+        Share share = (Share) model.getAttribute("found");
+        if (share == null || share.getId() != shareId || result.hasErrors()) {
+            model.addAttribute("cost", "Check the selected stock and enter a whole quantity. Nothing saved.");
+            return "result";
+        }
+        TradeQuote quote;
+        try {
+            quote = new TradeQuote(input.getCategory(), input.getQuantity(), share.getPrice());
+        } catch (IllegalArgumentException invalid) {
+            model.addAttribute("cost", invalid.getMessage() + " Nothing saved.");
+            return "result";
+        }
+        // Never bind an incoming record ID or client price to the saved order.
+        Order order = new Order();
+        order.setOrdername(share.getName());
+        order.setOrderprice(share.getPrice());
+        order.setQuantity(input.getQuantity());
+        order.setCategory(quote.side);
+        orderRepository.save(order);
+        model.addAttribute("cost", quote.side + " recorded for " + input.getQuantity() + " shares");
+        model.addAttribute("price", quote.gross.toPlainString());
+        model.addAttribute("commision", "Brokerage (" + quote.percent + "%) INR " + quote.fee.toPlainString());
+        model.addAttribute("settlement", (quote.side.equals("Buy") ? "Total debit" : "Net proceeds")
+                + " INR " + quote.net.toPlainString());
+        return "result";
+    }
+
+    @RequestMapping(value="/commision", method=RequestMethod.GET)
+    public String calculateCommision(@RequestParam double price, ModelMap model) {
+        try {
+            double fee = commisionService.calculateCommision(price);
+            model.addAttribute("cost", "Brokerage preview");
+            model.addAttribute("price", price);
+            model.addAttribute("commision", String.format("Brokerage INR %.2f", fee));
+        } catch (IllegalArgumentException invalid) {
+            model.addAttribute("cost", invalid.getMessage());
+        }
+        return "result";
+    }
 }
