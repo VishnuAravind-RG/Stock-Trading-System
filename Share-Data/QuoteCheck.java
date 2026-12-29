@@ -1,3 +1,4 @@
+import com.tanmay.spring.service.OrderLedger;
 import com.tanmay.spring.service.TradeQuote;
 
 public class QuoteCheck {
@@ -19,6 +20,20 @@ public class QuoteCheck {
         invalid("Buy", 1, 0.001);
         System.out.println("Gross " + buy.gross + " | fee " + buy.fee +
                 " | debit " + buy.net + " | proceeds " + sell.net);
+
+        OrderLedger ledger = new OrderLedger();
+        if (!"0.00".equals(ledger.getFlow())) throw new AssertionError("Empty ledger");
+        ledger.record("buy", 3, 100.50);
+        if (!"-310.55".equals(ledger.getFlow())) throw new AssertionError("Debit sign");
+        ledger.record("Sell", 3, 100.50);
+        ledger.record("Hold", 1, 100);
+        ledger.record("Buy", 0, 1);
+        ledger.record("Sell", 3, Double.NaN);
+        if (ledger.getIncluded() != 2 || ledger.getSkipped() != 3
+                || !"18.10".equals(ledger.getFees()) || !"-18.10".equals(ledger.getFlow())
+                || !"292.45".equals(ledger.getProceeds()) || !"310.55".equals(ledger.getDebits()))
+            throw new AssertionError("Round trip or invalid history");
+        System.out.println("Flow " + ledger.getFlow() + " | excluded " + ledger.getSkipped());
     }
 
     static void invalid(String side, int quantity, double price) {

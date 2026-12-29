@@ -16,6 +16,7 @@ import com.tanmay.spring.model.Order;
 import com.tanmay.spring.model.Share;
 import com.tanmay.spring.service.CommisionService;
 import com.tanmay.spring.service.TradeQuote;
+import com.tanmay.spring.service.OrderLedger;
 
 @Controller
 @SessionAttributes("found")
@@ -29,8 +30,14 @@ public class OrderController {
 
 	@RequestMapping(value="/orders",method=RequestMethod.GET)
 	public String orderDisplay(ModelMap model) {
-		model.put("showorder",orderRepository.findAll());		
-		return "orderlist";
+        Iterable<Order> orders = orderRepository.findAll();
+        OrderLedger ledger = new OrderLedger();
+        for (Order order : orders) {
+            ledger.record(order.getCategory(), order.getQuantity(), order.getOrderprice());
+        }
+        model.put("ledger", ledger);
+        model.put("showorder", orders);
+        return "orderlist";
 	}
 	
 
